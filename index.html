@@ -1923,13 +1923,15 @@ window.addEventListener('DOMContentLoaded', () => {
 });
 
 async function checkTokenAndLoad() {
-  showLoading('Memverifikasi sesi...');
-  const res = await api({action:'whoami',token:TOKEN});
-  if (res.ok) {
-    USERNAME=res.name; ROLE=res.role;
-    localStorage.setItem('tower_user',USERNAME); localStorage.setItem('tower_role',ROLE);
-    showDashboard(); loadRef(); loadDashboard();
-  } else { clearAuth(); showLogin(); }
+  // Langsung tampilkan dashboard dari sesi tersimpan (nama/role di localStorage).
+  // Verifikasi token DIGABUNG ke panggilan summary (loadDashboard) — hemat 1 round-trip
+  // whoami yang bikin "Memverifikasi sesi..." lama di awal. Kalau token invalid,
+  // summary balas 'Unauthorized' → clearAuth + showLogin otomatis.
+  if (!USERNAME) USERNAME = localStorage.getItem('tower_user') || '';
+  if (!ROLE)     ROLE     = localStorage.getItem('tower_role') || '';
+  showDashboard();
+  loadRef();          // non-blocking
+  loadDashboard();    // summary sekaligus memvalidasi token
 }
 
 // ─── AUTH ─────────────────────────────────────────────────
